@@ -101,6 +101,8 @@ function add(ws) {
     }
     const client = { ws, id: nextId };
     if (host === null || clients.length === 0) host = client;
+    else host.ws.send('{"player_join": '+nextId+'}');
+        
     clients.push(client);
     return client;
 }
