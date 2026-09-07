@@ -43,6 +43,8 @@ wss.on('connection', (e) => {
         if (host && host.id === conn.id && clients.length !== 0) {
             host = clients[0];
             sendJSON(host, { type: "hostChange", host: true });
+        }else{
+            host.ws.send('{"player_left": '+conn.id+'}')
         }
         if (clients.length === 0) host = null;
 
