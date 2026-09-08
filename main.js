@@ -2,109 +2,131 @@ const http = require('http');
 const { WebSocketServer, WebSocket } = require('ws'); 
 
 const PORT = process.env.PORT || 3000;
-let host = null;
-const clients = [];
 
+// Servidor HTTP básico
 const server = http.createServer((req, res) => {
     if (req.url === '/simular-dormir') {
         res.writeHead(200, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*' });
         res.end('Servidor apagándose...');
-        
         console.log('Cerrando el servidor voluntariamente para pruebas...');
-        
-        wss.close(() => {
-            process.exit(0); 
-        });
+        wss.close(() => { process.exit(0); });
         return;
     }
-    res.writeHead(200, { 
-        'Content-Type': 'text/plain', 
-        'Access-Control-Allow-Origin': '*'
-    });
+    res.writeHead(200, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*' });
     res.end('Servidor WebSocket activo');
 });
 
+// Control de Estado del Juego
+let host = null;
+const clients = [];
+
 const wss = new WebSocketServer({ server });
 
-wss.on('connection', (e) => {
-    const conn = add(e);
+wss.on('connection', (ws) => {
+    // 1. Registrar y agregar el nuevo cliente
+    const conn = add(ws);
 
-    e.on('message', (message) => {
-        // CORRECCIÓN: Convertimos el Buffer de ws a string de texto legible
+    // 2. Manejo de Mensajes (Lógica de Reenvío)
+    ws.on('message', (message) => {
         const msgText = message.toString();
         send(conn, msgText);
     });
 
-    e.on('close', () => {
+    // 3. Manejo de Desconexiones (Host Migration)
+    ws.on('close', () => {
         const index = clients.findIndex((item) => item.id === conn.id);
         if (index === -1) return;
+        
         clients.splice(index, 1);
+        console.log(`Cliente ${conn.id} desconectado`);
 
-        if (host && host.id === conn.id && clients.length !== 0) {
-            host = clients[0];
-            sendJSON(host, { type: "hostChange", host: true });
-        }else{
-            host.ws.send('{"player_left": '+conn.id+'}')
+        if (clients.length === 0) {
+            host = null;
+            console.log("No quedan clientes. Servidor vacío.");
+            return;
         }
-        if (clients.length === 0) host = null;
 
-        console.log("Cliente", conn.id, "desconectado");
-        console.log("host:", host?.id);
+        // Si el que se desconectó era el Host, asignamos uno nuevo (Host Migration)
+        if (host && host.id === conn.id) {
+            host = clients[0]; 
+            sendJSON(host, { type: "hostChange", host: true });
+            console.log(`Host Migration activa: El nuevo host es el Cliente ${host.id}`);
+        } else {
+            // Si se fue un cliente normal, notificamos al host actual (si existe)
+            if (host && host.ws.readyState === WebSocket.OPEN) {
+                sendJSON(host, { player_left: conn.id });
+            }
+        }
+        console.log("Host actual:", host?.id);
     });
 
-    // CORRECCIÓN: Evitamos crash usando host?.id de forma segura
+    // 4. Configuración inicial del cliente recién conectado
     sendJSON(conn, { first: true, id: conn.id, host: host?.id === conn.id });
-    console.log("Cliente conectado con la id: " + conn.id);
-    console.log("host:", host?.id);
+    console.log(`Cliente conectado con la ID: ${conn.id}. ¿Es Host?: ${host?.id === conn.id}`);
 });
 
+// Levantar Servidor
 server.listen(PORT, () => {
     console.log(`Servidor escuchando en el puerto ${PORT}`);
 });
 
+/**
+ * Gestiona el reenvío de mensajes según los roles
+ */
 function send(client, msg) {
-    if (host === null) return;
-    
+    if (!host) return;
+
+    let parsedMsg;
+    try {
+        parsedMsg = JSON.parse(msg);
+    } catch {
+        parsedMsg = msg; // Mantiene texto plano si no es JSON válido
+    }
+
+    // SI EL EMISOR ES EL HOST: Reenviar a todos los demás clientes
     if (host.id === client.id) {
         clients.forEach((c) => {
-            if (c.ws !== client.ws && c.ws.readyState === WebSocket.OPEN) {
-                try {
-                    const parsed = JSON.parse(msg);
-                    sendJSON(c, parsed);
-                } catch {
-                    sendJSON(c, msg);
-                }
+            if (c.id !== client.id) {
+                sendJSON(c, parsedMsg);
             }
         });
-    } else {
-        if (host.ws.readyState === WebSocket.OPEN) {
-            try {
-                const parsed = JSON.parse(msg);
-                sendJSON(host, parsed);
-            } catch {
-                sendJSON(host, msg);
-            }
-        }
+    } 
+    // SI EL EMISOR ES UN CLIENTE: Enviar únicamente al Host
+    else {
+        sendJSON(host, parsedMsg);
     }
 }
 
+/**
+ * Envía datos serializados en JSON de forma segura
+ */
 function sendJSON(dest, obj) {
-    // CORRECCIÓN: Validamos que dest y dest.ws existan para mitigar cualquier error en tiempo de ejecución
     if (dest && dest.ws && dest.ws.readyState === WebSocket.OPEN) {
-        dest.ws.send(JSON.stringify(obj));
+        // Si el objeto ya es un string, lo envía directo; si no, lo serializa
+        const dataToSend = typeof obj === 'string' ? obj : JSON.stringify(obj);
+        dest.ws.send(dataToSend);
     }
 }
 
+/**
+ * Agrega un cliente a la lista asignándole una ID incremental libre
+ */
 function add(ws) {
     let nextId = 0;
-
     while (clients.some(c => c.id === nextId)) {
         nextId++;
     }
+
     const client = { ws, id: nextId };
-    if (host === null || clients.length === 0) host = client;
-    else host.ws.send('{"player_join": '+nextId+'}');
-        
     clients.push(client);
+
+    // Asignación inicial de Host si el servidor estaba vacío
+    if (host === null) {
+        host = client;
+    } else {
+        // Notificar al host que un nuevo jugador se ha unido
+        sendJSON(host, { player_join: nextId });
+    }
+
     return client;
 }
