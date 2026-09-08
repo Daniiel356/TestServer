@@ -54,7 +54,7 @@ wss.on('connection', (ws) => {
         } else {
             // Si se fue un cliente normal, notificamos al host actual (si existe)
             if (host && host.ws.readyState === WebSocket.OPEN) {
-                sendJSON(host, { player_left: conn.id });
+                sendJSON(host, { type: "player_left", id: conn.id });
             }
         }
         console.log("Host actual:", host?.id);
@@ -125,7 +125,7 @@ function add(ws) {
         host = client;
     } else {
         // Notificar al host que un nuevo jugador se ha unido
-        sendJSON(host, { player_join: nextId });
+        sendJSON(host, { type: "player_join", id: nextId });
     }
 
     return client;
