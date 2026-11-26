@@ -101,7 +101,7 @@ function send(client, msg) {
  * Envía datos serializados en JSON de forma segura
  */
 function sendJSON(dest, obj) {
-    if (dest && dest.ws && dest.ws.readyState === WebSocket.OPEN) {
+    if (dest?.ws?.readyState === WebSocket.OPEN) {
         // Si el objeto ya es un string, lo envía directo; si no, lo serializa
         const dataToSend = typeof obj === 'string' ? obj : JSON.stringify(obj);
         dest.ws.send(dataToSend);
