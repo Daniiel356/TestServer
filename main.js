@@ -49,7 +49,7 @@ wss.on('connection', (ws) => {
         // Si el que se desconectó era el Host, asignamos uno nuevo (Host Migration)
         if (host && host.id === conn.id) {
             host = clients[0]; 
-            sendJSON(host, { type: "hostChange", data: {host: true} });
+            sendJSON(host, { type: "host_change", data: {host: true} });
             console.log(`Host Migration activa: El nuevo host es el Cliente ${host.id}`);
         } else {
             // Si se fue un cliente normal, notificamos al host actual (si existe)
@@ -62,7 +62,7 @@ wss.on('connection', (ws) => {
 
     // 4. Configuración inicial del cliente recién conectado
     sendJSON(conn, { first: true, id: conn.id, host: host?.id === conn.id });
-    console.log(`Cliente conectado con la ID: ${conn.id}. ¿Es Host?: ${host?.id === conn.id}`);
+    console.log(`Cliente conectado con la ID: ${conn.id}.`);
 });
 
 // Levantar Servidor
@@ -108,9 +108,6 @@ function sendJSON(dest, obj) {
     }
 }
 
-/**
- * Agrega un cliente a la lista asignándole una ID incremental libre
- */
 function add(ws) {
     let nextId = 0;
     while (clients.some(c => c.id === nextId)) {
