@@ -49,7 +49,7 @@ wss.on('connection', (ws) => {
         // Si el que se desconectó era el Host, asignamos uno nuevo (Host Migration)
         if (host && host.id === conn.id) {
             host = clients[0]; 
-            sendJSON(host, { type: "hostChange", host: true });
+            sendJSON(host, { type: "hostChange", data: {host: true} });
             console.log(`Host Migration activa: El nuevo host es el Cliente ${host.id}`);
         } else {
             // Si se fue un cliente normal, notificamos al host actual (si existe)
