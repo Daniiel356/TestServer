@@ -11,6 +11,7 @@ server.onConnection=(c)=>{
 roomManager.onChange=()=>write();
 
 server.start(port);
+console.log("Server iniciado en "+port);
 
 function write(){
     const data=roomManager.getRooms();
