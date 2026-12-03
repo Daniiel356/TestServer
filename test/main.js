@@ -1,3 +1,8 @@
+/*
+* Cogigo antiguo
+* Actualización en src/index.js
+*/
+
 const http = require('http');
 const { WebSocketServer, WebSocket } = require('ws'); 
 
