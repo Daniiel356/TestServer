@@ -13,10 +13,9 @@ npm-debug.log*
 # Carpetas de compilación o distribución (si usas TypeScript/Babel)
 dist/
 build/
+lib/
+test/console.js
 
 # Archivos temporales del sistema operativo
 .DS_Store
 Thumbs.db
-
-reload.bat
-test.js
