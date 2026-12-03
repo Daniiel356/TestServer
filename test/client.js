@@ -2,7 +2,7 @@ const WS=require("ws");
 const readline=require('node:readline/promises');
 const { stdin, stdout }=require('node:process');
 
-const socket=new WS("ws://localhost:4040");
+const socket=new WS("wss://testserver-h5lx.onrender.com");
 let close=()=>{}
 socket.on('open', async ()=>{
     console.log("Conectado al servidor");
