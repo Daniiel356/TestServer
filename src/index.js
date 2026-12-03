@@ -12,6 +12,18 @@ roomManager.onChange=()=>write();
 
 server.start(port);
 
+function write(){
+    const data=roomManager.getRooms();
+    console.log(
+`
+----------------------------------
+Jugadores: ${server.clientsConnected}
+Salas: ${data.length+1}
+`
+    );
+}
+/*
+ * SOLO PARA DEBUG
 const dic={
     CIAN: "36",
     GREEN: "32",
@@ -88,3 +100,4 @@ function run(comand){
         process.exit();
     }
 }
+*/
