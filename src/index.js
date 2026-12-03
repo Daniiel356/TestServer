@@ -19,7 +19,7 @@ function write(){
 `
 ----------------------------------
 Jugadores: ${server.clientsConnected}
-Salas: ${data.length+1}
+${data.length+1} salas: ${data.map(e=>` | ${e.name}: ID ${e.id}. Jugadores: ${e.clients}\n`)}
 `
     );
 }
