@@ -1,5 +1,5 @@
 const { Client } = require("./client");
-const { MainRoom, GameRoom } = require("./Room");
+const { MainRoom, GameRoom } = require("./room.js");
 
 class RoomManager{
     /**@type {Array<Room>}*/
